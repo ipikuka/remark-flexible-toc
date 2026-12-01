@@ -364,4 +364,54 @@ describe("generateTocItemsFromMdast", () => {
     await process(source, { tocRef });
     expect(tocRef).toEqual(tocItems);
   });
+
+  it("omits inline HTML tags from value and href", () => {
+    const tree = fromMarkdown(dedent`
+      ## Install <code>npm</code>
+
+      ## H<sub>2</sub>O
+
+      ## Press <kbd>Ctrl</kbd>
+    `);
+
+    expect(
+      generateTocItemsFromMdast(tree).map(({ value, href, content }) => ({
+        value,
+        href,
+        content,
+      })),
+    ).toEqual([
+      {
+        value: "Install npm",
+        href: "#install-npm",
+        content: [
+          { type: "text", value: "Install " },
+          { type: "html", value: "<code>" },
+          { type: "text", value: "npm" },
+          { type: "html", value: "</code>" },
+        ],
+      },
+      {
+        value: "H2O",
+        href: "#h2o",
+        content: [
+          { type: "text", value: "H" },
+          { type: "html", value: "<sub>" },
+          { type: "text", value: "2" },
+          { type: "html", value: "</sub>" },
+          { type: "text", value: "O" },
+        ],
+      },
+      {
+        value: "Press Ctrl",
+        href: "#press-ctrl",
+        content: [
+          { type: "text", value: "Press " },
+          { type: "html", value: "<kbd>" },
+          { type: "text", value: "Ctrl" },
+          { type: "html", value: "</kbd>" },
+        ],
+      },
+    ]);
+  });
 });
