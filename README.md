@@ -400,7 +400,7 @@ As an example for the unique heading links (notice the same heading texts).
 ### Subheading
 ```
 
-The `github-slugger` produces unique links with using a counter mechanism internally, and the TOC item's `href`s is going to be unique.
+**`github-slugger`** produces unique links with using a counter mechanism internally, and the TOC item's `href`s is going to be unique.
 
 ```javascript
 [

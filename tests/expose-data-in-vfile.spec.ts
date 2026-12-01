@@ -29,6 +29,10 @@ const source = dedent`
 
   + ##### **ListItem** _Heading_
   + ##### _ListItem_ **Heading**
+
+  ### Install <code>npm</code>
+
+  ### Install npm
 `;
 
 describe("remark-flexible-toc", () => {
@@ -50,6 +54,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.3.2.  		blockquote		QuoteHeading    		#quoteheading-1     ",
         " 5		1.2.3.2.1.		listItem  		ListItem Heading		#listitem-heading   ",
         " 5		1.2.3.2.2.		listItem  		ListItem Heading		#listitem-heading-1 ",
+        " 3		1.2.4.    		root      		Install npm     		#install-npm        ",
+        " 3		1.2.5.    		root      		Install npm     		#install-npm-1      ",
       ]
     `);
   });
@@ -74,6 +80,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.3.2.  		blockquote		QuoteHeading    		#quoteheading-1     ",
         " 5		1.2.3.2.1.		listItem  		ListItem Heading		#listitem-heading   ",
         " 5		1.2.3.2.2.		listItem  		ListItem Heading		#listitem-heading-1 ",
+        " 3		1.2.4.    		root      		Install npm     		#install-npm        ",
+        " 3		1.2.5.    		root      		Install npm     		#install-npm-1      ",
       ]
     `);
   });
@@ -98,6 +106,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.3.2.  		blockquote		QuoteHeading    		#quoteheading-1     ",
         " 5		1.2.3.2.1.		listItem  		ListItem Heading		#listitem-heading   ",
         " 5		1.2.3.2.2.		listItem  		ListItem Heading		#listitem-heading-1 ",
+        " 3		1.2.4.    		root      		Install npm     		#install-npm        ",
+        " 3		1.2.5.    		root      		Install npm     		#install-npm-1      ",
       ]
     `);
   });
@@ -111,13 +121,15 @@ describe("remark-flexible-toc", () => {
 
     expect(formatTocAsTable(toc)).toMatchInlineSnapshot(`
       [
-        " 2		1.1.  		root		Section 1     		#section-1    ",
-        " 3		1.1.1.		root		Subheading    		#subheading   ",
-        " 3		1.1.2.		root		Mubheading    		#mubheading   ",
-        " 2		1.2.  		root		Section 2     		#section-2    ",
-        " 3		1.2.1.		root		Subheading    		#subheading-1 ",
-        " 3		1.2.2.		root		Mubheading    		#mubheading-1 ",
-        " 3		1.2.3.		root		Custom Heading		#custom-id    ",
+        " 2		1.1.  		root		Section 1     		#section-1     ",
+        " 3		1.1.1.		root		Subheading    		#subheading    ",
+        " 3		1.1.2.		root		Mubheading    		#mubheading    ",
+        " 2		1.2.  		root		Section 2     		#section-2     ",
+        " 3		1.2.1.		root		Subheading    		#subheading-1  ",
+        " 3		1.2.2.		root		Mubheading    		#mubheading-1  ",
+        " 3		1.2.3.		root		Custom Heading		#custom-id     ",
+        " 3		1.2.4.		root		Install npm   		#install-npm   ",
+        " 3		1.2.5.		root		Install npm   		#install-npm-1 ",
       ]
     `);
   });
@@ -131,11 +143,13 @@ describe("remark-flexible-toc", () => {
 
     expect(formatTocAsTable(toc)).toMatchInlineSnapshot(`
       [
-        " 3		1.1.1.		root		Subheading    		#subheading   ",
-        " 3		1.1.2.		root		Mubheading    		#mubheading   ",
-        " 3		1.1.3.		root		Subheading    		#subheading-1 ",
-        " 3		1.1.4.		root		Mubheading    		#mubheading-1 ",
-        " 3		1.1.5.		root		Custom Heading		#custom-id    ",
+        " 3		1.1.1.		root		Subheading    		#subheading    ",
+        " 3		1.1.2.		root		Mubheading    		#mubheading    ",
+        " 3		1.1.3.		root		Subheading    		#subheading-1  ",
+        " 3		1.1.4.		root		Mubheading    		#mubheading-1  ",
+        " 3		1.1.5.		root		Custom Heading		#custom-id     ",
+        " 3		1.1.6.		root		Install npm   		#install-npm   ",
+        " 3		1.1.7.		root		Install npm   		#install-npm-1 ",
       ]
     `);
   });
@@ -149,13 +163,15 @@ describe("remark-flexible-toc", () => {
 
     expect(formatTocAsTable(toc)).toMatchInlineSnapshot(`
       [
-        " 2		1.1.  		root		Section 1     		#section-1    ",
-        " 3		1.1.1.		root		Subheading    		#subheading   ",
-        " 3		1.1.2.		root		Mubheading    		#mubheading   ",
-        " 2		1.2.  		root		Section 2     		#section-2    ",
-        " 3		1.2.1.		root		Subheading    		#subheading-1 ",
-        " 3		1.2.2.		root		Mubheading    		#mubheading-1 ",
-        " 3		1.2.3.		root		Custom Heading		#custom-id    ",
+        " 2		1.1.  		root		Section 1     		#section-1     ",
+        " 3		1.1.1.		root		Subheading    		#subheading    ",
+        " 3		1.1.2.		root		Mubheading    		#mubheading    ",
+        " 2		1.2.  		root		Section 2     		#section-2     ",
+        " 3		1.2.1.		root		Subheading    		#subheading-1  ",
+        " 3		1.2.2.		root		Mubheading    		#mubheading-1  ",
+        " 3		1.2.3.		root		Custom Heading		#custom-id     ",
+        " 3		1.2.4.		root		Install npm   		#install-npm   ",
+        " 3		1.2.5.		root		Install npm   		#install-npm-1 ",
       ]
     `);
   });
@@ -178,6 +194,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.2.2.  		blockquote		QuoteHeading    		#quoteheading-1     ",
         " 5		1.2.2.2.1.		listItem  		ListItem Heading		#listitem-heading   ",
         " 5		1.2.2.2.2.		listItem  		ListItem Heading		#listitem-heading-1 ",
+        " 3		1.2.3.    		root      		Install npm     		#install-npm        ",
+        " 3		1.2.4.    		root      		Install npm     		#install-npm-1      ",
       ]
     `);
   });
@@ -202,6 +220,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.3.2.  		blockquote		QuoteHeading    		#quoteheading-1     ",
         " 5		1.2.3.2.1.		listItem  		ListItem Heading		#listitem-heading   ",
         " 5		1.2.3.2.2.		listItem  		ListItem Heading		#listitem-heading-1 ",
+        " 3		1.2.4.    		root      		Install npm     		#install-npm        ",
+        " 3		1.2.5.    		root      		Install npm     		#install-npm-1      ",
       ]
     `);
   });
@@ -226,6 +246,8 @@ describe("remark-flexible-toc", () => {
         " 4		1.2.3.2.  		blockquote		QuoteHeading    		#prefix-quoteheading-1     ",
         " 5		1.2.3.2.1.		listItem  		ListItem Heading		#prefix-listitem-heading   ",
         " 5		1.2.3.2.2.		listItem  		ListItem Heading		#prefix-listitem-heading-1 ",
+        " 3		1.2.4.    		root      		Install npm     		#prefix-install-npm        ",
+        " 3		1.2.5.    		root      		Install npm     		#prefix-install-npm-1      ",
       ]
     `);
   });
