@@ -189,7 +189,7 @@ export function generateTocItemsFromMdast(
     if (!_parent || typeof _index === "undefined") return;
 
     const depth = _node.depth;
-    const value = toString(_node, { includeImageAlt: false });
+    const value = toString(_node, { includeImageAlt: false, includeHtml: false });
     let href = `#${settings.prefix ?? ""}${slugger.slug(value)}`;
     const parent = _parent.type;
     /* v8 ignore next -- @preserve */
