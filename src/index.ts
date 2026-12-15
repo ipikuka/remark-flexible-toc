@@ -168,11 +168,12 @@ export function generateTocItemsFromMdast(
     options,
   ) as PartiallyRequiredFlexibleTocOptions;
 
-  const exludeRegexFilter =
+  const excludeRegexFilter =
     settings.exclude &&
     (Array.isArray(settings.exclude)
       ? new RegExp("^(" + settings.exclude.join("|") + ")$", "i")
       : new RegExp("^(" + settings.exclude + ")$", "i"));
+
   const afterRegexFilter = settings.after && new RegExp("^(" + settings.after + ")$", "i");
 
   const includeParentsFilter = settings.includeParents && convert(settings.includeParents);
@@ -190,7 +191,18 @@ export function generateTocItemsFromMdast(
 
     const depth = _node.depth;
     const value = toString(_node, { includeImageAlt: false, includeHtml: false });
-    let href = `#${settings.prefix ?? ""}${slugger.slug(value)}`;
+
+    // Other remark plugins can store custom data in node.data.hProperties
+    // I omitted node.data.hName and node.data.hChildren since not related with toc
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore, vscode resolves the type but tsc build raises an error awkwardly, saying "hProperties" does not exist in "HeadingData".
+    const hProperties = _node.data?.hProperties;
+
+    // match rehype-slug: only headings without an ID consume a slug.
+    const href = hProperties?.["id"]
+      ? `#${hProperties["id"]}`
+      : `#${settings.prefix ?? ""}${slugger.slug(value)}`;
+
     const parent = _parent.type;
     /* v8 ignore next -- @preserve */
     const parentPath = parentPaths.get(_parent) ?? [];
@@ -224,17 +236,9 @@ export function generateTocItemsFromMdast(
     if (parentSkipped) return CONTINUE;
 
     // exclude check
-    if (exludeRegexFilter && exludeRegexFilter.test(value)) return CONTINUE;
+    if (excludeRegexFilter && excludeRegexFilter.test(value)) return CONTINUE;
 
-    // Other remark plugins can store custom data in node.data.hProperties
-    // I omitted node.data.hName and node.data.hChildren since not related with toc
-
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore, vscode resolves the type but tsc build raises an error awkwardly, saying "hProperties" does not exist in "HeadingData".
-    const hProperties = _node.data?.hProperties;
     const data = hProperties ? { ...hProperties } : undefined;
-
-    if (data?.["id"]) href = `#${data["id"]}`;
 
     tocItems.push({
       value,
