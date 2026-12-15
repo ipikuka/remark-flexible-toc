@@ -1,5 +1,5 @@
 import type { Plugin } from "unified";
-import type { PhrasingContent, Root } from "mdast";
+import type { Heading, PhrasingContent, Root } from "mdast";
 import type { Test } from "unist-util-is";
 import structuredClone from "@ungap/structured-clone";
 import { convert } from "unist-util-is";
@@ -37,7 +37,7 @@ export type TocItem = {
  * includeParents — allow headings to be children of certain nodes; internally uses unist-util-is Test
  * skipParents (default: []) — disallow headings to be children of certain nodes; internally uses unist-util-is Test
  * exclude — headings to skip, wrapped in new RegExp('^(' + value + ')$', 'i'); any heading matching this expression will not be present in the table of contents
- * prefix - the text that will be attached to headings as prefix, like "text-prefix-"
+ * prefix - a string prepended to the generated slug without normalization, or a callback taking the heading node whose return value is prepended to the heading text before slug generation; custom IDs bypass both
  * after — heading to look for, wrapped in new RegExp('^(' + value + ')$', 'i'); the TOC items will be generated after that heading section
  * callback - It is a callback function to take the array of toc items as an argument
  */
@@ -49,7 +49,7 @@ export type FlexibleTocOptions = {
   includeParents?: Test;
   skipParents?: Test;
   exclude?: string | string[];
-  prefix?: string;
+  prefix?: string | ((node: Heading) => string);
   after?: string;
   callback?: (toc: TocItem[]) => undefined;
 };
@@ -201,7 +201,9 @@ export function generateTocItemsFromMdast(
     // match rehype-slug: only headings without an ID consume a slug.
     const href = hProperties?.["id"]
       ? `#${hProperties["id"]}`
-      : `#${settings.prefix ?? ""}${slugger.slug(value)}`;
+      : typeof settings.prefix === "function"
+        ? `#${slugger.slug(settings.prefix(_node) + value)}`
+        : `#${settings.prefix ?? ""}${slugger.slug(value)}`;
 
     const parent = _parent.type;
     /* v8 ignore next -- @preserve */
