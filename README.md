@@ -25,10 +25,58 @@ This package is a [**unified**][unified] ([**remark**][remark]) plugin **to expo
 
 ## When should I use this?
 
-**`remark-flexible-toc`** is useful if you want to get the table of contents (TOC) from the markdown/MDX document. It exposes the table of contents (TOC) in two ways:
+**`remark-flexible-toc`** is useful if you want to get the table of contents (TOC) from the markdown/MDX document. It provides the table of contents (TOC) in the following ways:
 + by adding a `toc` object into `Vfile.data`
 + by mutating a reference array if provided in the options
 + by generating `TocItem[]` directly from an MDAST tree with `generateTocItemsFromMdast`
+
+When you use the generated TOC items to display a table of contents on your page, the `href` of each TOC item should match the `id` of its corresponding heading in the resulting HTML. For example, a link with `href="#introduction"` needs a heading with `id="introduction"` as its target. Otherwise, clicking a TOC link may not take the reader to the intended heading.
+
+**`remark-flexible-toc`** generates the TOC items and their `href`s, but it does not add IDs to headings. Therefore, unless the headings already have matching IDs, you need to use a compatible heading ID generation mechanism on the rehype side.
+
+### Compatible heading ID plugins
+
+There are several remark and rehype plugins that automatically add IDs to headings. You can use them together with **`remark-flexible-toc`**, provided that the generated heading IDs match the TOC hrefs.
+
+| Plugin | Compatibility with `remark-flexible-toc` |
+| ------ | --------------------------------------- |
+| [**rehype-flexible-slug**][rehype-flexible-slug] | **Recommended.** Designed to work with `remark-flexible-toc`, including string and function prefixes, duplicate headings, custom heading IDs and headings with footnote references. |
+| [rehype-slug][rehype-slug] | Compatible with common markdown headings and string prefixes. It does not support function prefixes and may generate different IDs for headings with footnote references. |
+| [rehype-slug-custom-id][rehype-slug-custom-id] | Supports automatic heading IDs and custom ID syntax. It does not support prefixes or exclude generated footnote reference text from slugs. Custom IDs processed on the rehype side may not match the TOC hrefs. |
+| [remark-heading-id][remark-heading-id] | Compatible when used before `remark-flexible-toc` with the `defaults: true` and `uniqueDefaults: true` options. The generated IDs are reused by `remark-flexible-toc`, bypassing its own prefix handling and slug generation. |
+
+Among these plugins, **`rehype-flexible-slug` is recommended for the best compatibility with `remark-flexible-toc`**, especially when using function prefixes or headings with footnote references.
+
+Both **`rehype-flexible-slug`** and **`rehype-slug`** use `github-slugger` to generate heading IDs, but using the same slugger alone is not enough to guarantee matching TOC hrefs and heading IDs. The heading text, prefix handling, existing IDs and the order in which slugs are generated also need to be compatible.
+
+Unlike `rehype-slug`, **`rehype-flexible-slug`** supports function prefixes, allowing different prefixes to be generated based on individual heading nodes. It also excludes the generated footnote reference text from slug generation to match the behavior of `remark-flexible-toc` on the remark side. These two features make `rehype-flexible-slug` a more suitable companion plugin for `remark-flexible-toc`.
+
+Here is a comparison of the features relevant to **`remark-flexible-toc`**:
+
+| Feature | [**rehype-flexible-slug**][rehype-flexible-slug] | [rehype-slug][rehype-slug] | [rehype-slug-custom-id][rehype-slug-custom-id] | [remark-heading-id][remark-heading-id] |
+| ------- | :---: | :---: | :---: | :---: |
+| Processing stage | Rehype | Rehype | Rehype | Remark |
+| Automatic heading ID generation | ✓ | ✓ | ✓ | Optional |
+| Heading ID generation using `github-slugger` | ✓ | ✓ | ✓ | — |
+| Duplicate heading text handling | ✓ | ✓ | ✓ | Optional |
+| Preservation of existing heading IDs | ✓ | ✓ | ✓ | Not guaranteed |
+| Custom heading ID syntax | — | — | ✓ | ✓ |
+| String prefixes | ✓ | ✓ | — | — |
+| Function prefixes | ✓ | — | — | — |
+| Excluding generated footnote reference text from slugs | ✓ | — | — | N/A |
+| Works with `rehype-autolink-headings` | ✓ | ✓ | ✓ | ✓ |
+| Designed for compatibility with `remark-flexible-toc` | ✓ | — | — | — |
+
+Note that `remark-heading-id` works on the remark side, before footnote references are transformed into HTML elements containing generated numbers. Therefore, excluding the generated footnote reference text is not applicable to this plugin.
+
+There are essentially two ways to keep the TOC hrefs and heading IDs compatible:
+
+- By generating slugs independently on the remark and rehype sides using equivalent slug generation rules and prefix options, as with `remark-flexible-toc` and `rehype-flexible-slug`.
+- By generating heading IDs before `remark-flexible-toc` runs on the remark side, as with `remark-heading-id`. In this case, `remark-flexible-toc` uses the existing heading IDs instead of generating its own slugs. Its `prefix` option is not applied to those IDs.
+
+You can also use [**rehype-autolink-headings**][rehype-autolink-headings] to add self-referencing anchor links to headings so readers can link directly to a section of the page. This plugin uses the existing heading IDs and should be used after the heading ID generation plugin on the rehype side. It is optional for a working TOC and does not generate heading IDs itself.
+
+See [Using with rehype-flexible-slug](#using-with-rehype-flexible-slug) for examples of how these plugins work together.
 
 ## Installation
 
@@ -163,6 +211,149 @@ console.log(tocItems);
 The function returns `TocItem[]` and does not modify the MDAST tree.
 
 The available options are `maxDepth`, `skipLevels`, `includeParents`, `skipParents`, `exclude`, `prefix`, and `after`.
+
+### Using with rehype-flexible-slug
+
+[**rehype-flexible-slug**][rehype-flexible-slug] is a companion plugin for generating heading IDs on the rehype side that match the TOC hrefs generated by **`remark-flexible-toc`** on the remark side. The two plugins are standalone and neither requires the other as a dependency.
+
+Say we want to generate both the TOC items and the corresponding heading IDs for the same `example.md` file above. We also want to add anchor links to the headings themselves with [**rehype-autolink-headings**][rehype-autolink-headings].
+
+In addition to the packages used in the previous examples, install the following plugins:
+
+```bash
+npm install rehype-flexible-slug rehype-autolink-headings
+```
+
+#### Without a prefix
+
+Say `example.js` looks as follows:
+
+```javascript
+import { read } from "to-vfile";
+import { remark } from "remark";
+import gfm from "remark-gfm";
+import remarkFlexibleToc from "remark-flexible-toc";
+import remarkRehype from "remark-rehype";
+import rehypeFlexibleSlug from "rehype-flexible-slug";
+import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import rehypeStringify from "rehype-stringify";
+
+main();
+
+async function main() {
+  const file = await remark()
+    .use(gfm)
+    .use(remarkFlexibleToc)
+    .use(remarkRehype)
+    .use(rehypeFlexibleSlug)
+    .use(rehypeAutolinkHeadings, { behavior: "wrap" })
+    .use(rehypeStringify)
+    .process(await read("example.md"));
+
+  console.log(file.data.toc);
+  console.log(String(file));
+}
+```
+
+The TOC items are the same as in the first example above, and the resulting HTML looks as follows:
+
+```html
+<h1 id="the-main-heading"><a href="#the-main-heading">The Main Heading</a></h1>
+<h2 id="section"><a href="#section">Section</a></h2>
+<h3 id="subheading-1"><a href="#subheading-1">Subheading 1</a></h3>
+<h3 id="subheading-2"><a href="#subheading-2">Subheading 2</a></h3>
+```
+
+The `href`s in the TOC and the `id`s of the corresponding headings are compatible. Notice that the first level heading has an ID in the HTML even though it is not included in the TOC (the default `skipLevels` is `[1]`).
+
+`rehype-autolink-headings` wraps the heading content in a link to the heading itself in this example. Without this plugin, the heading IDs are still generated by `rehype-flexible-slug`, and the TOC links still work. You can use the TOC items to render your own table of contents.
+
+#### Using a string prefix
+
+If you want to add a prefix to the TOC hrefs and the heading IDs, use the same string prefix in both plugins in the example above:
+
+```javascript
+.use(remarkFlexibleToc, { prefix: "article-" })
+.use(remarkRehype)
+.use(rehypeFlexibleSlug, { prefix: "article-" })
+```
+
+For example, the heading `## Section` gets the TOC href `#article-section` and the heading ID `article-section`. The heading autolink also uses `#article-section` as its href.
+
+A string prefix is prepended to the generated slug without normalization. For common markdown headings, `rehype-slug` can also be used with the same string prefix.
+
+#### Using a function prefix
+
+Say we have the following markdown and want the prefix to depend on the heading level:
+
+```markdown
+## Introduction
+
+### Introduction
+
+## Introduction
+```
+
+Instead of the string prefix in the previous example, use a function prefix in both plugins:
+
+```javascript
+.use(remarkFlexibleToc, { prefix: (node) => `h${node.depth}-` })
+.use(remarkRehype)
+.use(rehypeFlexibleSlug, { prefix: (node) => `${node.tagName}-` })
+```
+
+The callback of `remark-flexible-toc` receives an MDAST `Heading` node with a `depth` property, whereas the callback of `rehype-flexible-slug` receives a HAST `Element` node with a `tagName` property. The callbacks do not have to be identical, but they should produce equivalent prefixes for the corresponding headings.
+
+The TOC hrefs and the heading IDs are as follows:
+
+| Heading | TOC href | Heading ID |
+| ------- | -------- | ---------- |
+| `## Introduction` | `#h2-introduction` | `h2-introduction` |
+| `### Introduction` | `#h3-introduction` | `h3-introduction` |
+| `## Introduction` | `#h2-introduction-1` | `h2-introduction-1` |
+
+What if we used a string prefix instead of a function prefix? The TOC hrefs and heading IDs would still match if both plugins used the same string, but the prefix would be the same for all heading levels. Here are the heading IDs for the three cases (the TOC hrefs are the same values with a leading `#`):
+
+| Heading | Without a prefix | String prefix `"h2-"` | Function prefix based on heading level |
+| ------- | ---------------- | --------------------- | -------------------------------------- |
+| `## Introduction` | `introduction` | `h2-introduction` | `h2-introduction` |
+| `### Introduction` | `introduction-1` | `h2-introduction-1` | `h3-introduction` |
+| `## Introduction` | `introduction-2` | `h2-introduction-2` | `h2-introduction-1` |
+
+When using a function prefix, its return value is concatenated with the heading text before slug generation. Therefore, `h3-introduction` does not consume a duplicate of `h2-introduction`, even though the headings have the same text. When using a string prefix, duplicate slug handling takes place before the prefix is added.
+
+Unlike `rehype-flexible-slug`, `rehype-slug` supports only a string prefix and cannot provide this behavior through its prefix option alone.
+
+### Headings with footnote references
+
+Another reason to use **`rehype-flexible-slug`** with **`remark-flexible-toc`** is the handling of footnote references in headings.
+
+Say we have the following markdown (with `remark-gfm` enabled):
+
+```markdown
+## Introduction[^note]
+
+## Introduction
+
+[^note]: Additional information.
+```
+
+On the remark side, `remark-flexible-toc` does not include the footnote reference in the heading text used for slug generation. When markdown is transformed into HTML, the footnote reference becomes a link containing a generated number.
+
+`rehype-slug` includes this number in the heading text used for slug generation, whereas `rehype-flexible-slug` excludes the generated footnote reference text, just as `remark-flexible-toc` excludes the footnote reference.
+
+Without a prefix, the results for the two markdown headings are as follows:
+
+| Heading | `remark-flexible-toc` href | `rehype-slug` ID | **`rehype-flexible-slug` ID** |
+| ------- | -------------------------- | ---------------- | ----------------------------- |
+| `## Introduction[^note]` | `#introduction` | `introduction1` | `introduction` |
+| `## Introduction` | `#introduction-1` | `introduction` | `introduction-1` |
+
+With `rehype-slug`, clicking the first TOC link would take the reader to the second heading, and the second TOC link would not have a matching heading ID. With `rehype-flexible-slug`, both TOC links point to the intended headings.
+
+The footnote reference itself is not removed from the heading. Only its generated text is excluded from slug generation, so changing the footnote number alone does not change the generated heading ID.
+
+**A note on compatibility:** The two plugins are designed to work together for ordinary markdown headings with equivalent prefix options. If other plugins change the heading text, order or IDs between TOC generation and HTML rendering, or if raw HTML or MDX content is represented differently in the two syntax trees, the results may differ. See [rehype-flexible-slug][rehype-flexible-slug] for more about its syntax tree and compatibility.
 
 ## Options
 
@@ -366,7 +557,9 @@ For example, a heading named `Introduction` with `node.data.section` set to `"Ge
 
 The callback receives only the original MDAST `Heading` node, including its `depth`, `children`, `position` and `data`, and should not modify the node. It is called once for each heading that needs a generated slug, even if the heading is later excluded from the TOC by the other options. The same prefix behavior applies to `generateTocItemsFromMdast`.
 
-Make sure the heading IDs generated on the HTML side use the same prefix and slug generation rules as the TOC links. When using a function prefix, a static prefix in `rehype-slug` alone does not reproduce this behavior.
+Make sure the heading IDs generated on the HTML side use the same prefix and slug generation rules as the TOC links. When using [**rehype-flexible-slug**][rehype-flexible-slug], use equivalent prefix options in both plugins. Both string and function prefixes are supported by `rehype-flexible-slug`, whereas `rehype-slug` supports only string prefixes.
+
+See [Using with rehype-flexible-slug](#using-with-rehype-flexible-slug) for examples.
 
 #### `after`
 
@@ -426,7 +619,11 @@ Regional or section-specific tables of contents can be implemented using `parent
 > [!NOTE]
 > If there is a remark plugin before **`remark-flexible-toc`** in the plugin chain like **`remark-heading-id`** or **`remark-custom-header-id`**, which provides custom id for headings, that custom id is preserved exactly for `href`, bypassing prefix handling (including the prefix callback) and slug generation without consuming a slug.
 
-**`remark-flexible-toc`** uses **`github-slugger`** internally for producing unique links. Then, it is possible you to use [**rehype-slug**][rehype-slug] (forIDs on headings) and [**rehype-autolink-headings**][rehype-autolink-headings] (for anchors that link-to-self) because they use the same **`github-slugger`**.
+**`remark-flexible-toc`** uses **`github-slugger`** internally for generating unique slugs. Headings that are excluded from the TOC still participate in slug generation unless they already have a custom ID. This helps keep the generated TOC hrefs compatible with the corresponding heading IDs.
+
+Existing custom IDs are preserved rather than reserved in the slugger, so make sure custom IDs do not conflict with each other or with generated IDs.
+
+For matching heading IDs on the HTML side, [**rehype-flexible-slug**][rehype-flexible-slug] is recommended. [**rehype-slug**][rehype-slug] is also an option for common markdown headings. See [Compatible heading ID plugins](#compatible-heading-id-plugins) for the differences.
 
 As an example for the unique heading links (notice the same heading texts).
 
@@ -442,7 +639,7 @@ As an example for the unique heading links (notice the same heading texts).
 ### Subheading
 ```
 
-**`github-slugger`** produces unique links with using a counter mechanism internally, and the TOC item's `href`s is going to be unique.
+**`github-slugger`** produces unique generated slugs using a counter mechanism internally, so the generated TOC hrefs for these duplicate heading texts are different.
 
 ```javascript
 [
@@ -530,7 +727,9 @@ This plugin works with `unified` version 6+ and `remark` version 7+. It is compa
 
 ## Security
 
-Use of **`remark-flexible-toc`** does not involve rehype (hast) or user content so there are no openings for cross-site scripting (XSS) attacks.
+**`remark-flexible-toc`** collects information from the MDAST and does not generate HTML. However, the generated TOC items contain data from the input document, so take care when rendering them as HTML, especially when the markdown is not trusted.
+
+Heading IDs can also lead to DOM clobbering. When using a heading ID generation plugin on the rehype side, consider sanitizing untrusted HTML with [rehype-sanitize][rehype-sanitize] and using a safe prefix. Make sure the final heading IDs (including any changes made by sanitization) still match the TOC hrefs and heading autolinks.
 
 ## My Plugins
 
@@ -575,6 +774,8 @@ Thank you for supporting open source! 🙌
   – Rehype plugin to copy `code.data.meta` to `code.properties.metastring`
 - [`rehype-image-toolkit`](https://www.npmjs.com/package/rehype-image-toolkit)
   – Rehype plugin to enhance Markdown image syntax `![]()` and Markdown/MDX media elements (`<img>`, `<audio>`, `<video>`) by auto-linking bracketed or parenthesized image URLs, wrapping them in `<figure>` with optional captions, unwrapping images/videos/audio from paragraph, parsing directives in title for styling and adding attributes, and dynamically converting images into `<video>` or `<audio>` elements based on file extension.
+- [`rehype-flexible-slug`](https://www.npmjs.com/package/rehype-flexible-slug)
+  – Rehype plugin to add IDs to headings with customizable prefixes
 
 ### My Recma Plugins
 
@@ -612,8 +813,12 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 [remarkplugins]: https://github.com/remarkjs/remark/blob/main/doc/plugins.md
 [mdast]: https://github.com/syntax-tree/mdast
 [unist-util-is]: https://github.com/syntax-tree/unist-util-is
+[rehype-flexible-slug]: https://github.com/ipikuka/rehype-flexible-slug
 [rehype-slug]: https://github.com/rehypejs/rehype-slug
 [rehype-autolink-headings]: https://github.com/rehypejs/rehype-autolink-headings
+[rehype-sanitize]: https://github.com/rehypejs/rehype-sanitize
+[rehype-slug-custom-id]: https://www.npmjs.com/package/rehype-slug-custom-id
+[remark-heading-id]: https://github.com/imcuttle/remark-heading-id
 
 [badge-npm-version]: https://img.shields.io/npm/v/remark-flexible-toc
 [badge-npm-download]:https://img.shields.io/npm/dt/remark-flexible-toc
