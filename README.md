@@ -26,61 +26,20 @@ This package is a [**unified**][unified] ([**remark**][remark]) plugin **to expo
 ## When should I use this?
 
 **`remark-flexible-toc`** is useful if you want to get the table of contents (TOC) from the markdown/MDX document. It provides the table of contents (TOC) in the following ways:
-+ by adding a `toc` object into `Vfile.data`
-+ by mutating a reference array if provided in the options
-+ by generating `TocItem[]` directly from an MDAST tree with `generateTocItemsFromMdast`
+
+- by adding a `toc` array into `vfile.data`
+- by mutating a reference array if provided in the options
+- by generating `TocItem[]` directly from an MDAST tree with `generateTocItemsFromMdast`
 
 When you use the generated TOC items to display a table of contents on your page, the `href` of each TOC item should match the `id` of its corresponding heading in the resulting HTML. For example, a link with `href="#introduction"` needs a heading with `id="introduction"` as its target. Otherwise, clicking a TOC link may not take the reader to the intended heading.
 
 **`remark-flexible-toc`** generates the TOC items and their `href`s, but it does not add IDs to headings. Therefore, unless the headings already have matching IDs, you need to use a compatible heading ID generation mechanism on the rehype side.
 
-### Compatible heading ID plugins
-
-There are several remark and rehype plugins that automatically add IDs to headings. You can use them together with **`remark-flexible-toc`**, provided that the generated heading IDs match the TOC hrefs.
-
-| Plugin | Compatibility with `remark-flexible-toc` |
-| ------ | --------------------------------------- |
-| [**rehype-flexible-slug**][rehype-flexible-slug] | **Recommended.** Designed to work with `remark-flexible-toc`, including string and function prefixes, duplicate headings, custom heading IDs and headings with footnote references. |
-| [rehype-slug][rehype-slug] | Compatible with common markdown headings and string prefixes. It does not support function prefixes and may generate different IDs for headings with footnote references. |
-| [rehype-slug-custom-id][rehype-slug-custom-id] | Supports automatic heading IDs and custom ID syntax. It does not support prefixes or exclude generated footnote reference text from slugs. Custom IDs processed on the rehype side may not match the TOC hrefs. |
-| [remark-heading-id][remark-heading-id] | Compatible when used before `remark-flexible-toc` with the `defaults: true` and `uniqueDefaults: true` options. The generated IDs are reused by `remark-flexible-toc`, bypassing its own prefix handling and slug generation. |
-
-Among these plugins, **`rehype-flexible-slug` is recommended for the best compatibility with `remark-flexible-toc`**, especially when using function prefixes or headings with footnote references.
-
-Both **`rehype-flexible-slug`** and **`rehype-slug`** use `github-slugger` to generate heading IDs, but using the same slugger alone is not enough to guarantee matching TOC hrefs and heading IDs. The heading text, prefix handling, existing IDs and the order in which slugs are generated also need to be compatible.
-
-Unlike `rehype-slug`, **`rehype-flexible-slug`** supports function prefixes, allowing different prefixes to be generated based on individual heading nodes. It also excludes the generated footnote reference text from slug generation to match the behavior of `remark-flexible-toc` on the remark side. These two features make `rehype-flexible-slug` a more suitable companion plugin for `remark-flexible-toc`.
-
-Here is a comparison of the features relevant to **`remark-flexible-toc`**:
-
-| Feature | [**rehype-flexible-slug**][rehype-flexible-slug] | [rehype-slug][rehype-slug] | [rehype-slug-custom-id][rehype-slug-custom-id] | [remark-heading-id][remark-heading-id] |
-| ------- | :---: | :---: | :---: | :---: |
-| Processing stage | Rehype | Rehype | Rehype | Remark |
-| Automatic heading ID generation | ✓ | ✓ | ✓ | Optional |
-| Heading ID generation using `github-slugger` | ✓ | ✓ | ✓ | — |
-| Duplicate heading text handling | ✓ | ✓ | ✓ | Optional |
-| Preservation of existing heading IDs | ✓ | ✓ | ✓ | Not guaranteed |
-| Custom heading ID syntax | — | — | ✓ | ✓ |
-| String prefixes | ✓ | ✓ | — | — |
-| Function prefixes | ✓ | — | — | — |
-| Excluding generated footnote reference text from slugs | ✓ | — | — | N/A |
-| Works with `rehype-autolink-headings` | ✓ | ✓ | ✓ | ✓ |
-| Designed for compatibility with `remark-flexible-toc` | ✓ | — | — | — |
-
-Note that `remark-heading-id` works on the remark side, before footnote references are transformed into HTML elements containing generated numbers. Therefore, excluding the generated footnote reference text is not applicable to this plugin.
-
-There are essentially two ways to keep the TOC hrefs and heading IDs compatible:
-
-- By generating slugs independently on the remark and rehype sides using equivalent slug generation rules and prefix options, as with `remark-flexible-toc` and `rehype-flexible-slug`.
-- By generating heading IDs before `remark-flexible-toc` runs on the remark side, as with `remark-heading-id`. In this case, `remark-flexible-toc` uses the existing heading IDs instead of generating its own slugs. Its `prefix` option is not applied to those IDs.
-
-You can also use [**rehype-autolink-headings**][rehype-autolink-headings] to add self-referencing anchor links to headings so readers can link directly to a section of the page. This plugin uses the existing heading IDs and should be used after the heading ID generation plugin on the rehype side. It is optional for a working TOC and does not generate heading IDs itself.
-
-See [Using with rehype-flexible-slug](#using-with-rehype-flexible-slug) for examples of how these plugins work together.
+It is the MDAST-based sibling of [`rehype-flexible-toc`][rehype-flexible-toc]. Both plugins expose TOC items instead of inserting a TOC element into the document. See [Differences from rehype-flexible-toc](#differences-from-rehype-flexible-toc) to choose the stage that suits your application.
 
 ## Installation
 
-This package is suitable for ESM only. In Node.js (version 16+), install with npm:
+This package is suitable for ESM only. In Node.js, install with npm:
 
 ```bash
 npm install remark-flexible-toc
@@ -106,13 +65,13 @@ Say we have the following file, `example.md`, which consists some headings.
 ### Subheading 2
 ```
 
-Say `example.js` looks as followings *(two ways):*
+Say `example.js` looks as followings _(two ways):_
 
-#### The first way of getting TOC via file.data
+### The first way of getting TOC via file.data
 
 ```javascript
 import { read } from "to-vfile";
-import remark from "remark";
+import { remark } from "remark";
 import gfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import rehypeStringify from "rehype-stringify";
@@ -132,11 +91,11 @@ async function main() {
 }
 ```
 
-#### The second way of getting TOC via a reference array in the options
+### The second way of getting TOC via a reference array in the options
 
 ```javascript
 import { read } from "to-vfile";
-import remark from "remark";
+import { remark } from "remark";
 import gfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import rehypeStringify from "rehype-stringify";
@@ -147,9 +106,9 @@ main();
 async function main() {
   const toc = [];
 
-  const file = await remark()
+  await remark()
     .use(gfm)
-    .use(remarkFlexibleToc, {tocRef: toc})
+    .use(remarkFlexibleToc, { tocRef: toc })
     .use(remarkRehype)
     .use(rehypeStringify)
     .process(await read("example.md"));
@@ -189,12 +148,12 @@ Now, running both `node example.js` you will see that the same table of contents
     parentPath: [],
     value: "Subheading 2",
   },
-]
+];
 ```
 
-Without **`remark-flexible-toc`**, there wouldn't be any `toc` key in the `file.data`:
+Without **`remark-flexible-toc`**, no TOC is added to `file.data` by this pipeline.
 
-#### Generating TOC items directly from MDAST
+### Generating TOC items directly from MDAST
 
 If you already have an MDAST tree, you can generate the table of contents items directly without using the remark plugin, a unified processor, or a VFile.
 
@@ -211,6 +170,72 @@ console.log(tocItems);
 The function returns `TocItem[]` and does not modify the MDAST tree.
 
 The available options are `maxDepth`, `skipLevels`, `includeParents`, `skipParents`, `exclude`, `prefix`, and `after`.
+
+### Executing the transformer directly
+
+The plugin does not require processor context. The initialized transformer can be executed directly on an MDAST root and an existing [`VFile`][vfile], without a parser or a compiler.
+
+```js
+import { VFile } from "vfile";
+import remarkFlexibleToc from "remark-flexible-toc";
+
+const file = new VFile();
+const transformer = remarkFlexibleToc({ maxDepth: 4 });
+
+transformer(tree, file);
+
+console.log(file.data.toc);
+```
+
+In TypeScript, the default export is declared as a Unified `Plugin`, which includes a processor `this` parameter and a more general return type. If you only need TOC items, use `generateTocItemsFromMdast` for direct, type-safe access. The example above shows runtime usage in JavaScript.
+
+The initialized transformer can also be used with [`unified-ast-transform`](https://www.npmjs.com/package/unified-ast-transform), which accepts initialized transformers rather than plugins.
+
+## Heading ID compatibility
+
+### Compatible heading ID plugins
+
+There are several remark and rehype plugins that automatically add IDs to headings. You can use them together with **`remark-flexible-toc`**, provided that the generated heading IDs match the TOC hrefs.
+
+| Plugin                                           | Compatibility with `remark-flexible-toc`                                                                                                                                                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**rehype-flexible-slug**][rehype-flexible-slug] | **Recommended.** Designed to work with `remark-flexible-toc`, including string and function prefixes, duplicate headings, custom heading IDs and headings with footnote references.                                           |
+| [rehype-slug][rehype-slug]                       | Compatible with common markdown headings and string prefixes. It does not support function prefixes and may generate different IDs for headings with footnote references.                                                     |
+| [rehype-slug-custom-id][rehype-slug-custom-id]   | Supports automatic heading IDs and custom ID syntax. It does not support prefixes or exclude generated footnote reference text from slugs. Custom IDs processed on the rehype side may not match the TOC hrefs.               |
+| [remark-heading-id][remark-heading-id]           | Compatible when used before `remark-flexible-toc` with the `defaults: true` and `uniqueDefaults: true` options. The generated IDs are reused by `remark-flexible-toc`, bypassing its own prefix handling and slug generation. |
+
+Among these plugins, **`rehype-flexible-slug` is recommended for the best compatibility with `remark-flexible-toc`**, especially when using function prefixes or headings with footnote references.
+
+Both **`rehype-flexible-slug`** and **`rehype-slug`** use `github-slugger` to generate heading IDs, but using the same slugger alone is not enough to guarantee matching TOC hrefs and heading IDs. The heading text, prefix handling, existing IDs and the order in which slugs are generated also need to be compatible.
+
+Unlike `rehype-slug`, **`rehype-flexible-slug`** supports function prefixes, allowing different prefixes to be generated based on individual heading nodes. It also excludes the generated footnote reference text from slug generation to match the behavior of `remark-flexible-toc` on the remark side. These two features make `rehype-flexible-slug` a more suitable companion plugin for `remark-flexible-toc`.
+
+Here is a comparison of the features relevant to **`remark-flexible-toc`**:
+
+| Feature                                                | [**rehype-flexible-slug**][rehype-flexible-slug] | [rehype-slug][rehype-slug] | [rehype-slug-custom-id][rehype-slug-custom-id] | [remark-heading-id][remark-heading-id] |
+| ------------------------------------------------------ | :----------------------------------------------: | :------------------------: | :--------------------------------------------: | :------------------------------------: |
+| Processing stage                                       |                      Rehype                      |           Rehype           |                     Rehype                     |                 Remark                 |
+| Automatic heading ID generation                        |                        ✓                         |             ✓              |                       ✓                        |                Optional                |
+| Heading ID generation using `github-slugger`           |                        ✓                         |             ✓              |                       ✓                        |                   —                    |
+| Duplicate heading text handling                        |                        ✓                         |             ✓              |                       ✓                        |                Optional                |
+| Preservation of existing heading IDs                   |                        ✓                         |             ✓              |                       ✓                        |             Not guaranteed             |
+| Custom heading ID syntax                               |                        —                         |             —              |                       ✓                        |                   ✓                    |
+| String prefixes                                        |                        ✓                         |             ✓              |                       —                        |                   —                    |
+| Function prefixes                                      |                        ✓                         |             —              |                       —                        |                   —                    |
+| Excluding generated footnote reference text from slugs |                        ✓                         |             —              |                       —                        |                  N/A                   |
+| Works with `rehype-autolink-headings`                  |                        ✓                         |             ✓              |                       ✓                        |                   ✓                    |
+| Designed for compatibility with `remark-flexible-toc`  |                        ✓                         |             —              |                       —                        |                   —                    |
+
+Note that `remark-heading-id` works on the remark side, before footnote references are transformed into HTML elements containing generated numbers. Therefore, excluding the generated footnote reference text is not applicable to this plugin.
+
+There are essentially two ways to keep the TOC hrefs and heading IDs compatible:
+
+- By generating slugs independently on the remark and rehype sides using equivalent slug generation rules and prefix options, as with `remark-flexible-toc` and `rehype-flexible-slug`.
+- By generating heading IDs before `remark-flexible-toc` runs on the remark side, as with `remark-heading-id`. In this case, `remark-flexible-toc` uses the existing heading IDs instead of generating its own slugs. Its `prefix` option is not applied to those IDs.
+
+You can also use [**rehype-autolink-headings**][rehype-autolink-headings] to add self-referencing anchor links to headings so readers can link directly to a section of the page. This plugin uses the existing heading IDs and should be used after the heading ID generation plugin on the rehype side. It is optional for a working TOC and does not generate heading IDs itself.
+
+See [Using with rehype-flexible-slug](#using-with-rehype-flexible-slug) for examples of how these plugins work together.
 
 ### Using with rehype-flexible-slug
 
@@ -306,23 +331,50 @@ The callback of `remark-flexible-toc` receives an MDAST `Heading` node with a `d
 
 The TOC hrefs and the heading IDs are as follows:
 
-| Heading | TOC href | Heading ID |
-| ------- | -------- | ---------- |
-| `## Introduction` | `#h2-introduction` | `h2-introduction` |
-| `### Introduction` | `#h3-introduction` | `h3-introduction` |
-| `## Introduction` | `#h2-introduction-1` | `h2-introduction-1` |
+| Heading            | TOC href             | Heading ID          |
+| ------------------ | -------------------- | ------------------- |
+| `## Introduction`  | `#h2-introduction`   | `h2-introduction`   |
+| `### Introduction` | `#h3-introduction`   | `h3-introduction`   |
+| `## Introduction`  | `#h2-introduction-1` | `h2-introduction-1` |
 
 What if we used a string prefix instead of a function prefix? The TOC hrefs and heading IDs would still match if both plugins used the same string, but the prefix would be the same for all heading levels. Here are the heading IDs for the three cases (the TOC hrefs are the same values with a leading `#`):
 
-| Heading | Without a prefix | String prefix `"h2-"` | Function prefix based on heading level |
-| ------- | ---------------- | --------------------- | -------------------------------------- |
-| `## Introduction` | `introduction` | `h2-introduction` | `h2-introduction` |
-| `### Introduction` | `introduction-1` | `h2-introduction-1` | `h3-introduction` |
-| `## Introduction` | `introduction-2` | `h2-introduction-2` | `h2-introduction-1` |
+| Heading            | Without a prefix | String prefix `"h2-"` | Function prefix based on heading level |
+| ------------------ | ---------------- | --------------------- | -------------------------------------- |
+| `## Introduction`  | `introduction`   | `h2-introduction`     | `h2-introduction`                      |
+| `### Introduction` | `introduction-1` | `h2-introduction-1`   | `h3-introduction`                      |
+| `## Introduction`  | `introduction-2` | `h2-introduction-2`   | `h2-introduction-1`                    |
 
 When using a function prefix, its return value is concatenated with the heading text before slug generation. Therefore, `h3-introduction` does not consume a duplicate of `h2-introduction`, even though the headings have the same text. When using a string prefix, duplicate slug handling takes place before the prefix is added.
 
 Unlike `rehype-flexible-slug`, `rehype-slug` supports only a string prefix and cannot provide this behavior through its prefix option alone.
+
+### Using with rehype-slug
+
+For ordinary Markdown headings and equivalent string prefixes, [`rehype-slug`][rehype-slug] can be used instead of `rehype-flexible-slug`:
+
+```js
+.use(remarkFlexibleToc, { prefix: "article-" })
+.use(remarkRehype)
+.use(rehypeSlug, { prefix: "article-" })
+```
+
+For function prefixes and headings with footnote references, prefer `rehype-flexible-slug`. If you need the TOC to reflect actual HTML IDs after rehype transformations, use [`rehype-flexible-toc`][rehype-flexible-toc].
+
+### Plugin ordering
+
+Run remark plugins that change the heading text, structure or custom IDs before `remark-flexible-toc`. After converting the MDAST to HAST, run the heading ID plugin before adding optional heading autolinks:
+
+```js
+processor
+  // Other remark transformations that affect headings
+  .use(remarkFlexibleToc)
+  .use(remarkRehype)
+  .use(rehypeFlexibleSlug)
+  .use(rehypeAutolinkHeadings);
+```
+
+If later transformations change the heading text, order or IDs, the already generated TOC hrefs may no longer match the resulting HTML. The TOC describes the MDAST when the plugin runs, not the result of subsequent rehype transformations.
 
 ### Headings with footnote references
 
@@ -344,16 +396,40 @@ On the remark side, `remark-flexible-toc` does not include the footnote referenc
 
 Without a prefix, the results for the two markdown headings are as follows:
 
-| Heading | `remark-flexible-toc` href | `rehype-slug` ID | **`rehype-flexible-slug` ID** |
-| ------- | -------------------------- | ---------------- | ----------------------------- |
-| `## Introduction[^note]` | `#introduction` | `introduction1` | `introduction` |
-| `## Introduction` | `#introduction-1` | `introduction` | `introduction-1` |
+| Heading                  | `remark-flexible-toc` href | `rehype-slug` ID | **`rehype-flexible-slug` ID** |
+| ------------------------ | -------------------------- | ---------------- | ----------------------------- |
+| `## Introduction[^note]` | `#introduction`            | `introduction1`  | `introduction`                |
+| `## Introduction`        | `#introduction-1`          | `introduction`   | `introduction-1`              |
 
 With `rehype-slug`, clicking the first TOC link would take the reader to the second heading, and the second TOC link would not have a matching heading ID. With `rehype-flexible-slug`, both TOC links point to the intended headings.
 
 The footnote reference itself is not removed from the heading. Only its generated text is excluded from slug generation, so changing the footnote number alone does not change the generated heading ID.
 
 **A note on compatibility:** The two plugins are designed to work together for ordinary markdown headings with equivalent prefix options. If other plugins change the heading text, order or IDs between TOC generation and HTML rendering, or if raw HTML or MDX content is represented differently in the two syntax trees, the results may differ. See [rehype-flexible-slug][rehype-flexible-slug] for more about its syntax tree and compatibility.
+
+## Differences from rehype-flexible-toc
+
+> **remark-flexible-toc may predict heading IDs. rehype-flexible-toc reads already assigned heading IDs.**
+
+| Feature                        | `remark-flexible-toc`                       | [`rehype-flexible-toc`][rehype-flexible-toc] |
+| ------------------------------ | ------------------------------------------- | -------------------------------------------- |
+| AST                            | mdast                                       | hast                                         |
+| Heading nodes                  | Markdown Heading nodes                      | HTML `h1`–`h6` elements                      |
+| Heading IDs                    | Uses existing IDs or predicts generated IDs | Existing IDs only                            |
+| Slug generation                | For TOC hrefs                               | Not performed                                |
+| Prefix option                  | String or function                          | Not applicable                               |
+| Headings without IDs           | Can receive generated TOC hrefs             | Excluded from the TOC                        |
+| Heading content                | mdast phrasing content                      | hast element content                         |
+| Heading metadata               | `node.data.hProperties`                     | `node.properties`                            |
+| Parent identification          | mdast node type                             | HAST tagName or node type                    |
+| Remark transformations         | Those preceding the plugin                  | Reflected in the input HAST                  |
+| Rehype transformations         | Not visible                                 | Those preceding the plugin                   |
+| HTML headings                  | Only mdast Heading nodes                    | Supported when represented as HAST elements  |
+| Slug algorithm synchronization | May be necessary                            | Not necessary                                |
+
+The packages are complementary, not competing alternatives. Use `remark-flexible-toc` when you need a TOC at the Markdown stage. Use `rehype-flexible-toc` when you need a TOC from the actual HTML syntax tree and its assigned heading IDs.
+
+Both plugins can be used in the same pipeline when you need TOCs at both stages. Use different `tocName` values if you want to keep both results in the same VFile.
 
 ## Options
 
@@ -364,18 +440,13 @@ import type { Heading } from "mdast";
 import type { Test } from "unist-util-is";
 
 type HeadingParent =
-  | "root"
-  | "blockquote"
-  | "footnoteDefinition"
-  | "listItem"
-  | "container"
-  | "mdxJsxFlowElement";
+  "root" | "blockquote" | "footnoteDefinition" | "listItem" | "container" | "mdxJsxFlowElement";
 
 type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
 
-use(remarkFlexibleToc, {
+type FlexibleTocOptions = {
   tocName?: string; // default: "toc"
-  tocRef?: TocItem[]; // default: []
+  tocRef?: TocItem[];
   maxDepth?: HeadingDepth; // default: 6
   skipLevels?: HeadingDepth[]; // default: [1]
   includeParents?: Test;
@@ -384,7 +455,7 @@ use(remarkFlexibleToc, {
   prefix?: string | ((node: Heading) => string);
   after?: string;
   callback?: (toc: TocItem[]) => undefined;
-} as FlexibleTocOptions);
+};
 ```
 
 `generateTocItemsFromMdast` accepts only the options related to generating the TOC items. The plugin-specific `tocName`, `tocRef`, and `callback` options are not applicable.
@@ -392,35 +463,42 @@ use(remarkFlexibleToc, {
 ```ts
 type GenerateTocItemsOptions = Pick<
   FlexibleTocOptions,
-  | "maxDepth"
-  | "skipLevels"
-  | "includeParents"
-  | "skipParents"
-  | "exclude"
-  | "prefix"
-  | "after"
+  "maxDepth" | "skipLevels" | "includeParents" | "skipParents" | "exclude" | "prefix" | "after"
 >;
-
 ```
 
-#### `tocName`
+| Option           | Default      | Description                                       |
+| ---------------- | ------------ | ------------------------------------------------- |
+| `tocName`        | `"toc"`      | Key in `file.data`                                |
+| `tocRef`         | Not provided | Reference array for the TOC                       |
+| `maxDepth`       | `6`          | Maximum heading level (inclusive)                 |
+| `skipLevels`     | `[1]`        | Heading levels to skip                            |
+| `includeParents` | Not provided | Allowed immediate parents                         |
+| `skipParents`    | Not provided | Disallowed immediate parents                      |
+| `exclude`        | Not provided | Heading text patterns to exclude                  |
+| `prefix`         | Not provided | String or function prefix for generated TOC hrefs |
+| `after`          | Not provided | Section after which collection starts             |
+| `callback`       | Not provided | Callback for inspecting or modifying TOC items    |
 
-It is a **string** option in which the table of contents (TOC) is placed in the `vfile.data`. 
+### `tocName`
+
+It is a **string** option in which the table of contents (TOC) is placed in the `vfile.data`.
 
 By default it is **`toc`**, meaningly the TOC is reachable via `vfile.data.toc`.
 
 ```javascript
 use(remarkFlexibleToc, {
-  tocName: "headings";
+  tocName: "headings",
 });
 ```
+
 Now, the TOC is accessable via `vfile.data.headings`.
 
-#### `tocRef`
+### `tocRef`
 
 It is an **array of reference** option for getting the table of contents (TOC), which is the second way of getting the TOC from **`remark-flexible-toc`**.
 
-The reference array should be an empty array, if not, it is emptied by the plugin.
+The plugin empties the reference array and fills it with the items on each run. The array exposed via `file.data` is a fresh array each time; the two arrays contain the same TOC item objects.
 
 If you use _typescript_, the array reference should be `const toc: TocItem[] = []`.
 
@@ -428,13 +506,13 @@ If you use _typescript_, the array reference should be `const toc: TocItem[] = [
 const toc = [];
 
 use(remarkFlexibleToc, {
-  tocRef: toc; // `remark-flexible-toc` mutates the array of reference
+  tocRef: toc, // `remark-flexible-toc` mutates the array of reference
 });
 ```
 
 Now, the TOC is accessable via `toc`.
 
-#### `maxDepth`
+### `maxDepth`
 
 It is a **number** option for indicating the max heading depth to include in the TOC.
 
@@ -442,27 +520,27 @@ By default it is `6`. Meaningly, there is no restriction by default.
 
 ```javascript
 use(remarkFlexibleToc, {
-  maxDepth: 4;
+  maxDepth: 4,
 });
 ```
 
 The `maxDepth` option is inclusive: when set to 4, level fourth headings are included, but fifth and sixth level headings will be skipped.
 
-#### `skipLevels` 
+### `skipLevels`
 
-It is an **array** option to indicate the heading levels to be skipped. 
+It is an **array** option to indicate the heading levels to be skipped.
 
 By default it is `[1]` since the first level heading is not expected to be in the TOC.
 
 ```javascript
 use(remarkFlexibleToc, {
-  skipLevels: [1, 2, 4, 5, 6];
+  skipLevels: [1, 2, 4, 5, 6],
 });
 ```
 
 Now, the TOC consists only the third level headings.
 
-#### `includeParents`
+### `includeParents`
 
 It uses a [`unist-util-is`][unist-util-is] compatible **`Test`** to allow headings to be children of certain nodes.
 
@@ -470,13 +548,13 @@ The option has no default value, meaningly there is no parent restriction by def
 
 ```javascript
 use(remarkFlexibleToc, {
-  includeParents: ["root", "listItem"];
+  includeParents: ["root", "listItem"],
 });
 ```
 
 Now, only the headings whose immediate parent is the `root` or a `listItem` will be added into the TOC.
 
-#### `skipParents`
+### `skipParents`
 
 It uses a [`unist-util-is`][unist-util-is] compatible **`Test`** to disallow headings to be children of certain nodes.
 
@@ -484,15 +562,15 @@ The option has no default value, meaningly there is no parent to be skipped by d
 
 ```javascript
 use(remarkFlexibleToc, {
-  skipParents: ["blockquote"];
+  skipParents: ["blockquote"],
 });
 ```
 
 Now, the headings in the `<blockquote>` will not be added into the TOC.
 
-If `includeParents` and `skipParents` match the same parent, `skipParents` wins. The `root` is not protected specially and can also be skipped.
+If `includeParents` and `skipParents` match the same parent, `skipParents` wins. The `root` is not protected specially and can also be skipped. The filters receive the actual immediate parent node; indexes and ancestor arguments are not passed to their callbacks. Treat input nodes as read-only.
 
-#### `exclude`
+### `exclude`
 
 It is a **string** or **string[]** option. The plugin wraps the string(s) in new RegExp('^(' + value + ')$', 'i'), so any heading matching this expression will not be present in the TOC. The RegExp checks exact (not contain) matching and case insensitive as you see.
 
@@ -500,12 +578,13 @@ The option has no default value.
 
 ```javascript
 use(remarkFlexibleToc, {
-  exclude: "The Subheading";
+  exclude: "The Subheading",
 });
 ```
+
 Now, the heading "The Subheading" will not be included in to the TOC, but forexample "The Subheading Something" will be included.
 
-#### `prefix`
+### `prefix`
 
 It is a **string** or a **callback function** `prefix?: string | ((node: Heading) => string);` to add a prefix to the generated `href`s of the TOC items. It is useful for example when later going from markdown to HTML and sanitizing with `rehype-sanitize`.
 
@@ -520,6 +599,7 @@ use(remarkFlexibleToc, {
   prefix: "text-prefix-",
 });
 ```
+
 Now, the generated `href`s will start with that prefix like `#text-prefix-the-subheading`. For example, with `prefix: "Chapter-1-"`, two headings named `Introduction` get `#Chapter-1-introduction` and `#Chapter-1-introduction-1`.
 
 **Using a function prefix based on heading depth:**
@@ -548,8 +628,7 @@ If another remark plugin has attached a custom `section` property to `node.data`
 
 ```javascript
 use(remarkFlexibleToc, {
-  prefix: (node) =>
-    typeof node.data?.section === "string" ? `${node.data.section}-` : "",
+  prefix: (node) => (typeof node.data?.section === "string" ? `${node.data.section}-` : ""),
 });
 ```
 
@@ -561,23 +640,23 @@ Make sure the heading IDs generated on the HTML side use the same prefix and slu
 
 See [Using with rehype-flexible-slug](#using-with-rehype-flexible-slug) for examples.
 
-#### `after`
+### `after`
 
 It is a **string** option for indicating a heading section after which the TOC items will be generated.
 
-The plugin wraps the string in new RegExp('^(' + value + ')$', 'i'), so the first heading matching this expression is used. The matched heading and its section are not included. The collection starts with the next heading having the same or a higher level, and continues with the following headings.
+The plugin wraps the string in `new RegExp('^(' + value + ')$', 'i')`. The first matching heading whose immediate parent is allowed by the parent filters is used. That heading and its following deeper headings are excluded. Collection starts at the next parent-allowed heading of the same or a shallower depth and continues with subsequent headings. Section boundaries are determined before the level and exclude filters. If the matching section is not found, or no heading follows the end of the section, the TOC is empty.
 
 The option has no default value.
 
 ```javascript
 use(remarkFlexibleToc, {
-  after: "(table[ -]of[ -])?contents?|toc";
+  after: "(table[ -]of[ -])?contents?|toc",
 });
 ```
 
 This is useful when a table of contents heading already exists in the document and you want to generate the TOC items only for the headings after that section.
 
-#### `callback`
+### `callback`
 
 It is a **callback function** `callback?: (toc: TocItem[]) => undefined;` which takes the TOC items as an argument and returns nothing. It is usefull for logging the TOC, forexample, or modifing the TOC. **It is allowed that the callback function is able to mutate the TOC items !**
 
@@ -587,34 +666,81 @@ The option has no default value.
 use(remarkFlexibleToc, {
   callback: (toc) => {
     console.log(toc);
-  };
+  },
 });
 ```
 
-Now, each time when you compile the source, the TOC will be logged into the console for debugging purpose.
+Now, each time when you compile the source, the TOC will be logged into the console for debugging purposes. The callback runs before the items are exposed via `file.data` and `tocRef`.
 
-## A Table of Content (TOC) Item
+## A Table of Contents (TOC) Item
 
 ```typescript
 import type { PhrasingContent } from "mdast";
 
 type TocItem = {
   value: string; // heading text
-  content: PhrasingContent[]; // normalized rich heading content to be used safely inside a TOC link
+  content: PhrasingContent[]; // normalized rich MDAST heading content
   href: string; // custom heading ID or a slug generated by "github-slugger"
   depth: HeadingDepth; // 1 | 2 | 3 | 4 | 5 | 6
   numbering: number[]; // explained below
   parent: HeadingParent; // "root"| "blockquote" | "footnoteDefinition" | "listItem" | "container" | "mdxJsxFlowElement"
   parentPath: number[]; // child-index path from the MDAST root to the heading's immediate parent
-  data?: Record<string, unknown>; // Other remark plugins may store custom data in "node.data.hProperties" like "id" etc.
+  data?: Record<string, string | number | boolean | (string | number)[] | null | undefined>; // heading hProperties
 };
 ```
 
-The `content` keeps the rich MDAST phrasing content of the heading. Links and link references are unwrapped to prevent nested links, footnote references are omitted, and position information is removed. The content is cloned, so mutating it does not mutate the heading in the MDAST tree.
+### Rich heading content
+
+The `value` is the plain text of the heading, without image alt text, raw HTML or footnote references. The `content` keeps the rich MDAST phrasing content of the heading. Links and link references are unwrapped to prevent nested links, footnote references are omitted, and position information is removed. The content is cloned, so mutating it does not mutate the heading in the MDAST tree.
+
+For example, the Markdown heading:
+
+```markdown
+## **Installation** [guide](/guide)
+```
+
+has `value: "Installation guide"` and the following `content`:
+
+```js
+[
+  { type: "strong", children: [{ type: "text", value: "Installation" }] },
+  { type: "text", value: " " },
+  { type: "text", value: "guide" },
+];
+```
+
+The formatting is preserved in the copied syntax tree while the original link is unwrapped. Use `value` for a plain-text label or render `content` with an appropriate MDAST renderer. This normalization is not sanitization.
+
+The optional `data` contains a shallow copy of the heading's `node.data.hProperties` if present. Nested mutable property values (for example, class name arrays) may still share references with the input. Clone such values separately before modifying them.
+
+### Regional table of contents
 
 The `parentPath` identifies the heading's exact structural parent in the input MDAST tree by child indexes. A heading whose immediate parent is the root has `parentPath: []`. For example, if a heading is inside the second root child and that child is its immediate parent, the path is `[1]`; if its immediate parent is the first child of that node, the path is `[1, 0]`. The path is computed from the input MDAST structure before TOC filtering, so options such as `skipLevels`, `exclude`, `maxDepth`, and `after` do not renumber or rebase it.
 
-Regional or section-specific tables of contents can be implemented using `parentPath`.
+For example, consider the following Markdown document:
+
+```markdown
+> ## Section A
+>
+> ### Subheading A
+
+## Outside
+
+> ## Section B
+```
+
+The headings in the first blockquote have `parent: "blockquote"` and `parentPath: [0]`. The Outside heading has `parentPath: []`, and Section B has `parentPath: [2]`.
+
+You can collect the items belonging to the first root child, including any nested parents inside it, without changing the original numbering:
+
+```js
+const tocItems = generateTocItemsFromMdast(tree);
+const regionalToc = tocItems.filter(({ parentPath }) => parentPath[0] === 0);
+```
+
+This uses structural paths rather than heading text or IDs, which is useful when different regions contain headings with the same title.
+
+### Custom and duplicate heading IDs
 
 > [!NOTE]
 > If there is a remark plugin before **`remark-flexible-toc`** in the plugin chain like **`remark-heading-id`** or **`remark-custom-header-id`**, which provides custom id for headings, that custom id is preserved exactly for `href`, bypassing prefix handling (including the prefix callback) and slug generation without consuming a slug.
@@ -635,7 +761,7 @@ As an example for the unique heading links (notice the same heading texts).
 ### Subheading
 
 ## Section
-      
+
 ### Subheading
 ```
 
@@ -644,6 +770,7 @@ As an example for the unique heading links (notice the same heading texts).
 ```javascript
 [
   {
+    content: [{ type: "text", value: "Section" }],
     depth: 2,
     href: "#section",
     numbering: [1, 1],
@@ -652,6 +779,7 @@ As an example for the unique heading links (notice the same heading texts).
     value: "Section",
   },
   {
+    content: [{ type: "text", value: "Subheading" }],
     depth: 3,
     href: "#subheading",
     numbering: [1, 1, 1],
@@ -660,6 +788,7 @@ As an example for the unique heading links (notice the same heading texts).
     value: "Subheading",
   },
   {
+    content: [{ type: "text", value: "Section" }],
     depth: 2,
     href: "#section-1",
     numbering: [1, 2],
@@ -668,6 +797,7 @@ As an example for the unique heading links (notice the same heading texts).
     value: "Section",
   },
   {
+    content: [{ type: "text", value: "Subheading" }],
     depth: 3,
     href: "#subheading-1",
     numbering: [1, 2, 1],
@@ -675,43 +805,49 @@ As an example for the unique heading links (notice the same heading texts).
     parentPath: [],
     value: "Subheading",
   },
-]
+];
 ```
 
 ## Numbering for Ordered Table of Contents (TOC)
 
-**`remark-flexible-toc`** produces always the `numbering` for TOC items in case you show the ordered TOC.
+The TOC is a flat array, in document order. The plugin provides a `numbering` array instead of imposing a nested TOC structure. Numbering is calculated from the included items after filtering.
 
-The **numbering** of a TOC item is an array of number. The numbers in the `numbering` corresponds the **level of the headers**. With that structure, you know which header is under which header.
+| Heading | Numbering      |
+| ------- | -------------- |
+| h2      | `[1, 1]`       |
+| h3      | `[1, 1, 1]`    |
+| h3      | `[1, 1, 2]`    |
+| h2      | `[1, 2]`       |
+| h4      | `[1, 2, 1, 1]` |
+
+It is up to you how to present the numbering, for example using `numbering.slice(1).join(".")` if the first level is reserved for the article heading.
+
+Each array position corresponds to a heading level. You can join the numbers with a dot or a dash:
 
 ```js
-[1, 1]
-[1, 2]
-[1, 2, 1]
-[1, 2, 2]
-[1, 3]
-```
-
-The first number of the `numbering` is related with the fist level headings.
-The second number of the `numbering` is related with the second level headings.
-And so on...
-
-If yo haven't included the first level header into the TOC, you can slice the `numbering` with `1` so as to second level headings starts with `1` and so on..
-
-```javascript
-tocItem.numbering.slice(1);
-```
-
-You can join the `numbering` as you wish. It is up to you to combine the `numbering` with dot, or dash.
-
-```javascript
 tocItem.numbering.join(".");
 tocItem.numbering.join("-");
 ```
 
+### Rendering the table of contents
+
+Both plain and numbered navigation can be derived from the flat TOC array. For example, when level one is reserved for the article heading:
+
+```js
+const links = tocItems.map(({ href, value, numbering }) => ({
+  href,
+  label: value,
+  numberedLabel: `${numbering.slice(1).join(".")} ${value}`,
+}));
+```
+
+Use these values with your application's link components, or use `content` with an appropriate syntax-tree renderer if you want to preserve inline formatting. Validate the hrefs and escape or sanitize untrusted content when rendering. The plugin does not render navigation markup.
+
 ## Syntax tree
 
-This plugin does not modify the `mdast` (markdown abstract syntax tree), collects data from the `mdast` and adds information into the `vfile.data` if required.
+This plugin handles MDAST `heading` nodes with depths 1 through 6, including those nested in supported extension parents. It works with Markdown headings in Markdown and MDX documents. It does not interpret raw HTML strings, MDX JSX heading elements or future rendering behavior as Markdown heading nodes.
+
+It collects information from the MDAST without modifying it, and exposes the resulting TOC via `vfile.data` and, when provided, `tocRef`. It does not generate HTML or assign heading IDs.
 
 `generateTocItemsFromMdast` also does not modify the provided MDAST tree.
 
@@ -719,15 +855,19 @@ This plugin does not modify the `mdast` (markdown abstract syntax tree), collect
 
 This package is fully typed with [TypeScript][url-typescript] and also exports the `generateTocItemsFromMdast` utility function.
 
-The plugin exports the types `FlexibleTocOptions`, `HeadingParent`, `HeadingDepth`, `TocItem` and `GenerateTocItemsOptions`.
+The plugin exports the types `FlexibleTocOptions`, `GenerateTocItemsOptions`, `TocItem`, `HeadingDepth`, `HeadingParent`, `Prettify` and `PartiallyRequired`.
+
+The VFile metadata key can be chosen using `tocName`. Use the exported `TocItem[]` type when accessing the TOC through a reference array or when typing application-specific VFile data.
 
 ## Compatibility
 
-This plugin works with `unified` version 6+ and `remark` version 7+. It is compatible with `mdx` version 2+.
+This package is ESM only. Its Unified peer dependency is `^11`. The named utility works directly on MDAST, and the implementation does not import Unified or Node.js built-ins at runtime or require a DOM. It uses browser-compatible syntax-tree utilities and `@ungap/structured-clone` to copy heading content.
+
+Use it with Remark/MDX pipelines that provide compatible MDAST trees and Unified versions. Refer to [Heading ID compatibility](#heading-id-compatibility) for matching TOC hrefs with HTML IDs.
 
 ## Security
 
-**`remark-flexible-toc`** collects information from the MDAST and does not generate HTML. However, the generated TOC items contain data from the input document, so take care when rendering them as HTML, especially when the markdown is not trusted.
+**`remark-flexible-toc`** collects information from the MDAST and does not generate HTML. It is not a sanitizer. However, the generated TOC items contain data from the input document, so take care when rendering them as HTML, especially when the markdown is not trusted.
 
 Heading IDs can also lead to DOM clobbering. When using a heading ID generation plugin on the rehype side, consider sanitizing untrusted HTML with [rehype-sanitize][rehype-sanitize] and using a safe prefix. Make sure the final heading IDs (including any changes made by sanitization) still match the TOC hrefs and heading autolinks.
 
@@ -776,6 +916,8 @@ Thank you for supporting open source! 🙌
   – Rehype plugin to enhance Markdown image syntax `![]()` and Markdown/MDX media elements (`<img>`, `<audio>`, `<video>`) by auto-linking bracketed or parenthesized image URLs, wrapping them in `<figure>` with optional captions, unwrapping images/videos/audio from paragraph, parsing directives in title for styling and adding attributes, and dynamically converting images into `<video>` or `<audio>` elements based on file extension.
 - [`rehype-flexible-slug`](https://www.npmjs.com/package/rehype-flexible-slug)
   – Rehype plugin to add IDs to headings with customizable prefixes
+- [`rehype-flexible-toc`](https://www.npmjs.com/package/rehype-flexible-toc)
+  – Rehype plugin to expose the table of contents via `vfile.data` or via an option reference
 
 ### My Recma Plugins
 
@@ -802,6 +944,12 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
   – Unist utility to find the nodes between two nodes.
 - [`unified-log-tree`](https://www.npmjs.com/package/unified-log-tree)
   – Unified plugin to log abstract syntax trees (ASTs) for debugging without mutating.
+- [`mdast-util-compose`](https://www.npmjs.com/package/mdast-util-compose)
+  – Mdast utility to compose multiple independent trees into a single mutable tree without mutating the original trees.
+- [`hast-util-compose`](https://www.npmjs.com/package/hast-util-compose)
+  – Hast utility to compose multiple independent trees into a single mutable tree without mutating the original trees.
+- [`unified-ast-transform`](https://www.npmjs.com/package/unified-ast-transform)
+  – Utility to transform syntax trees with Unified-compatible transformers, without a processor.
 
 ## License
 
@@ -814,6 +962,8 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 [mdast]: https://github.com/syntax-tree/mdast
 [unist-util-is]: https://github.com/syntax-tree/unist-util-is
 [rehype-flexible-slug]: https://github.com/ipikuka/rehype-flexible-slug
+[rehype-flexible-toc]: https://github.com/ipikuka/rehype-flexible-toc
+[vfile]: https://github.com/vfile/vfile
 [rehype-slug]: https://github.com/rehypejs/rehype-slug
 [rehype-autolink-headings]: https://github.com/rehypejs/rehype-autolink-headings
 [rehype-sanitize]: https://github.com/rehypejs/rehype-sanitize
